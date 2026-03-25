@@ -4,47 +4,54 @@ import { useNavigate } from 'react-router-dom';
 function Home() {
   const navigate = useNavigate();
 
-  return (
-    <div style={{ textAlign: 'center', padding: '50px', fontFamily: 'sans-serif' }}>
-      <h1 style={{ color: '#333', fontSize: '2.5rem', marginBottom: '40px' }}>Photonics AI Platform</h1>
-      <p style={{ color: '#666', fontSize: '1.2rem', marginBottom: '50px' }}>
-        Select an operation below to continue.
-      </p>
+  const cardStyle = {
+    backgroundColor: '#ffffff',
+    border: '1px solid #e5e7eb',
+    borderRadius: '8px',
+    padding: '32px',
+    cursor: 'pointer',
+    transition: 'all 0.2s ease',
+    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'space-between'
+  };
 
-      <div style={{ display: 'flex', justifyContent: 'center', gap: '30px' }}>
-        {/* Inference Card */}
+  return (
+    <div>
+      <h1 style={{ color: '#000000', fontSize: '1.875rem', fontWeight: '700', marginBottom: '8px' }}>System Dashboard</h1>
+      <p style={{ color: '#6b7280', marginBottom: '32px' }}>Select an operation module to proceed.</p>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
+        
+        {/* Inference Module */}
         <div 
           onClick={() => navigate('/inference')}
-          style={{ 
-            backgroundColor: '#f0f8ff', border: '2px solid #0056b3', borderRadius: '12px', 
-            padding: '40px', width: '300px', cursor: 'pointer', transition: 'transform 0.2s'
-          }}
-          onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
-          onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
+          style={cardStyle}
+          onMouseOver={(e) => e.currentTarget.style.borderColor = '#0f62fe'}
+          onMouseOut={(e) => e.currentTarget.style.borderColor = '#e5e7eb'}
         >
-          <h2 style={{ color: '#0056b3', marginTop: 0 }}>Live Alignment</h2>
-          <p style={{ color: '#555' }}>Run inference on lab photos to extract rotation and bounding box coordinates.</p>
-          <button style={{ marginTop: '20px', padding: '10px 20px', backgroundColor: '#007bff', color: 'white', border: 'none', borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer' }}>
-            Go to Inference
-          </button>
+          <div>
+            <h2 style={{ color: '#000000', fontSize: '1.25rem', fontWeight: '600', marginBottom: '12px' }}>Live Alignment</h2>
+            <p style={{ color: '#4b5563', fontSize: '0.95rem', lineHeight: '1.5' }}>Execute YOLO-OBB inference on lab captures to extract precise rotation and bounding box coordinates.</p>
+          </div>
+          <div style={{ marginTop: '24px', color: '#0f62fe', fontWeight: '500', fontSize: '0.9rem' }}>Open Module &rarr;</div>
         </div>
 
-        {/* Training Card */}
+        {/* Training Module */}
         <div 
           onClick={() => navigate('/training')}
-          style={{ 
-            backgroundColor: '#fff0f0', border: '2px solid #b30000', borderRadius: '12px', 
-            padding: '40px', width: '300px', cursor: 'pointer', transition: 'transform 0.2s'
-          }}
-          onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
-          onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
+          style={cardStyle}
+          onMouseOver={(e) => e.currentTarget.style.borderColor = '#0f62fe'}
+          onMouseOut={(e) => e.currentTarget.style.borderColor = '#e5e7eb'}
         >
-          <h2 style={{ color: '#b30000', marginTop: 0 }}>Train New Model</h2>
-          <p style={{ color: '#555' }}>Upload a .zip dataset and train a custom YOLO-OBB model in the background.</p>
-          <button style={{ marginTop: '20px', padding: '10px 20px', backgroundColor: '#dc3545', color: 'white', border: 'none', borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer' }}>
-            Go to Training
-          </button>
+          <div>
+            <h2 style={{ color: '#000000', fontSize: '1.25rem', fontWeight: '600', marginBottom: '12px' }}>Model Training Engine</h2>
+            <p style={{ color: '#4b5563', fontSize: '0.95rem', lineHeight: '1.5' }}>Upload custom datasets to asynchronously train new detection models and export performance metrics.</p>
+          </div>
+          <div style={{ marginTop: '24px', color: '#0f62fe', fontWeight: '500', fontSize: '0.9rem' }}>Open Module &rarr;</div>
         </div>
+
       </div>
     </div>
   );

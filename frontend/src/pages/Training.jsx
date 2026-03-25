@@ -5,12 +5,11 @@ function Training() {
   const [epochs, setEpochs] = useState(10);
   const [batchSize, setBatchSize] = useState(8);
   const [imgsz, setImgsz] = useState(640);
-  const [customModelName, setCustomModelName] = useState('thesis_model'); // Removed .pt from default
+  const [customModelName, setCustomModelName] = useState('thesis_model');
   const [trainingStatus, setTrainingStatus] = useState('idle'); 
   const [currentEpoch, setCurrentEpoch] = useState(0);
   const [totalEpochs, setTotalEpochs] = useState(0);
 
-  // Live Polling & Auto-Download Hook
   useEffect(() => {
     let interval;
     if (trainingStatus === 'training') {
@@ -18,36 +17,25 @@ function Training() {
         try {
           const res = await fetch('http://localhost:8001/training-status');
           const data = await res.json();
-          
           setCurrentEpoch(data.current_epoch);
           setTotalEpochs(data.total_epochs);
           
           if (data.status !== 'training') {
             setTrainingStatus(data.status);
-            
             if (data.status === 'completed') {
-              // 1. Replicate backend sanitization to get the exact zip filename
               let cleanName = customModelName.trim();
-              if (cleanName.endsWith('.pt')) {
-                cleanName = cleanName.slice(0, -3);
-              }
+              if (cleanName.endsWith('.pt')) cleanName = cleanName.slice(0, -3);
 
-              // 2. The Auto-Download Trick: Create an invisible link and click it!
               const downloadUrl = `http://localhost:8001/export/${cleanName}`;
               const link = document.createElement('a');
               link.href = downloadUrl;
-              link.setAttribute('download', ''); // Suggests to the browser to download rather than navigate
+              link.setAttribute('download', '');
               document.body.appendChild(link);
               link.click();
               document.body.removeChild(link);
-
-              // 3. Notify the user
-              alert(`Training complete! ${cleanName}.pt is ready in the models folder, and your graphs are downloading.`);
             }
           }
-        } catch (err) {
-          console.error("Polling error:", err);
-        }
+        } catch (err) { console.error("Polling error:", err); }
       }, 2000);
     }
     return () => clearInterval(interval);
@@ -56,30 +44,22 @@ function Training() {
   const handleStartTraining = async () => {
     if (!datasetFile) return;
     setTrainingStatus('uploading...'); 
-
     try {
       const uploadData = new FormData();
       uploadData.append('file', datasetFile);
-      const uploadRes = await fetch('http://localhost:8001/upload-dataset', {
-        method: 'POST',
-        body: uploadData,
-      });
-      if (!uploadRes.ok) throw new Error("Failed to upload dataset.");
+      const uploadRes = await fetch('http://localhost:8001/upload-dataset', { method: 'POST', body: uploadData });
+      if (!uploadRes.ok) throw new Error("Dataset upload failed.");
 
       const trainData = new FormData();
       trainData.append('epochs', epochs);
       trainData.append('batch_size', batchSize);
       trainData.append('imgsz', imgsz);
-      trainData.append('custom_model_name', customModelName); // Backend will add .pt if missing
+      trainData.append('custom_model_name', customModelName);
       
-      const trainRes = await fetch('http://localhost:8001/train', {
-        method: 'POST',
-        body: trainData,
-      });
-      if (!trainRes.ok) throw new Error("Failed to start training engine.");
-
+      const trainRes = await fetch('http://localhost:8001/train', { method: 'POST', body: trainData });
+      if (!trainRes.ok) throw new Error("Engine initialization failed.");
+      
       setTrainingStatus('training'); 
-
     } catch (err) {
       console.error(err);
       setTrainingStatus('failed');
@@ -87,52 +67,60 @@ function Training() {
     }
   };
 
+  const inputStyle = { padding: '10px 12px', borderRadius: '6px', border: '1px solid #d1d5db', width: '100%', fontSize: '0.95rem', boxSizing: 'border-box' };
+  
+  // Set global label color to pure black
+  const labelStyle = { display: 'block', fontWeight: '500', fontSize: '0.9rem', marginBottom: '8px', color: '#000000' }; 
+
   return (
-    <div style={{ maxWidth: '800px', margin: '0 auto', backgroundColor: '#fff0f0', padding: '30px', borderRadius: '8px', border: '1px solid #ffcccc' }}>
-      <h2 style={{ marginTop: 0, color: '#b30000' }}>Train New Model</h2>
+    <div style={{ maxWidth: '600px', margin: '0 auto', backgroundColor: '#ffffff', padding: '32px', borderRadius: '8px', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+      <h2 style={{ marginTop: 0, fontSize: '1.25rem', marginBottom: '24px', borderBottom: '1px solid #e5e7eb', paddingBottom: '12px', color: '#000000' }}>Model Training Engine</h2>
       
-      <div style={{ marginBottom: '15px' }}>
-        <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '5px' }}>Upload Dataset (.zip):</label>
-        <input type="file" accept=".zip" onChange={(e) => setDatasetFile(e.target.files[0])} />
+      <div style={{ marginBottom: '20px' }}>
+        <label style={labelStyle}>Dataset Archive (.zip)</label>
+        <input type="file" accept=".zip" onChange={(e) => setDatasetFile(e.target.files[0])} style={{ fontSize: '0.9rem', width: '100%' }} />
       </div>
 
-      <div style={{ marginBottom: '15px' }}>
-        <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '5px' }}>
-          Desired Model Name (e.g., chip_laser_v2 — no need to add .pt!):
-        </label>
-        <input 
-          type="text" 
-          value={customModelName} 
-          onChange={(e) => setCustomModelName(e.target.value)} 
-          style={{ padding: '8px', width: '100%', borderRadius: '4px', border: '1px solid #ccc' }} 
-        />
+      <div style={{ marginBottom: '20px' }}>
+        <label style={labelStyle}>Output Identifier (e.g., chip_laser_v2)</label>
+        <input type="text" value={customModelName} onChange={(e) => setCustomModelName(e.target.value)} style={inputStyle} />
       </div>
 
-      <div style={{ display: 'flex', gap: '20px', marginBottom: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '32px' }}>
         <div>
-          <label style={{ display: 'block', fontSize: '14px' }}>Epochs</label>
-          <input type="number" value={epochs} onChange={(e) => setEpochs(e.target.value)} style={{ width: '80px', padding: '5px' }} />
+          <label style={labelStyle}>Epochs</label>
+          <input type="number" value={epochs} onChange={(e) => setEpochs(e.target.value)} style={inputStyle} />
         </div>
         <div>
-          <label style={{ display: 'block', fontSize: '14px' }}>Batch Size</label>
-          <input type="number" value={batchSize} onChange={(e) => setBatchSize(e.target.value)} style={{ width: '80px', padding: '5px' }} />
+          <label style={labelStyle}>Batch Size</label>
+          <input type="number" value={batchSize} onChange={(e) => setBatchSize(e.target.value)} style={inputStyle} />
         </div>
         <div>
-          <label style={{ display: 'block', fontSize: '14px' }}>Img Size</label>
-          <input type="number" value={imgsz} onChange={(e) => setImgsz(e.target.value)} style={{ width: '80px', padding: '5px' }} />
+          <label style={labelStyle}>Img Size</label>
+          <input type="number" value={imgsz} onChange={(e) => setImgsz(e.target.value)} style={inputStyle} />
         </div>
       </div>
 
-      <button onClick={handleStartTraining} disabled={!datasetFile || trainingStatus === 'training' || trainingStatus === 'uploading...'} style={{ padding: '15px 20px', backgroundColor: (!datasetFile || trainingStatus === 'training' || trainingStatus === 'uploading...') ? '#ccc' : '#dc3545', color: 'white', border: 'none', borderRadius: '5px', width: '100%', cursor: (!datasetFile || trainingStatus === 'training' || trainingStatus === 'uploading...') ? 'not-allowed' : 'pointer', fontWeight: 'bold', fontSize: '1.1rem' }}>
-        {trainingStatus === 'uploading...' ? 'Uploading...' : trainingStatus === 'training' ? 'Training Running...' : 'Upload & Start Training'}
+      <button 
+        onClick={handleStartTraining} 
+        disabled={!datasetFile || trainingStatus === 'training' || trainingStatus === 'uploading...'} 
+        style={{ width: '100%', padding: '12px', backgroundColor: (!datasetFile || trainingStatus === 'training' || trainingStatus === 'uploading...') ? '#9ca3af' : '#0f62fe', color: 'white', border: 'none', borderRadius: '6px', fontWeight: '500', fontSize: '1rem', cursor: (!datasetFile || trainingStatus === 'training' || trainingStatus === 'uploading...') ? 'not-allowed' : 'pointer', transition: 'background-color 0.2s' }}
+      >
+        {trainingStatus === 'uploading...' ? 'Uploading Dataset...' : trainingStatus === 'training' ? 'Engine Running...' : 'Initialize Training'}
       </button>
 
-      <div style={{ marginTop: '20px', padding: '15px', backgroundColor: '#fff', borderRadius: '4px', textAlign: 'center', border: '1px solid #eee' }}>
-        <p style={{ margin: 0, fontWeight: 'bold', color: '#666', fontSize: '1.2rem' }}>Status: {trainingStatus.toUpperCase()}</p>
-        {trainingStatus === 'training' && (
-          <p style={{ margin: '10px 0 0 0', color: '#b30000', fontWeight: 'bold', fontSize: '1.5rem' }}>Epoch {currentEpoch} of {totalEpochs}</p>
-        )}
+      <div style={{ marginTop: '24px', padding: '16px', backgroundColor: '#f9fafb', borderRadius: '6px', border: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ fontWeight: '500', color: '#000000', fontSize: '0.95rem' }}>System Status:</span>
+        <span style={{ fontWeight: '600', color: trainingStatus === 'training' ? '#0f62fe' : '#000000', textTransform: 'uppercase', fontSize: '0.85rem', letterSpacing: '0.05em' }}>
+          {trainingStatus}
+        </span>
       </div>
+      
+      {trainingStatus === 'training' && (
+        <div style={{ marginTop: '12px', width: '100%', backgroundColor: '#e5e7eb', borderRadius: '4px', height: '6px', overflow: 'hidden' }}>
+          <div style={{ height: '100%', backgroundColor: '#0f62fe', width: `${(currentEpoch / totalEpochs) * 100}%`, transition: 'width 0.5s ease' }} />
+        </div>
+      )}
     </div>
   );
 }

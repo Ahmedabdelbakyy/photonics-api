@@ -20,31 +20,18 @@ function Inference() {
       .catch((err) => console.error('Error fetching models:', err));
   };
 
-  useEffect(() => {
-    fetchModels();
-  }, []);
+  useEffect(() => fetchModels(), []);
 
-  // NEW DELETE LOGIC
   const handleDeleteModel = async () => {
     if (!selectedModel) return;
-    const confirmDelete = window.confirm(`Are you sure you want to permanently delete ${selectedModel}?`);
-    if (!confirmDelete) return;
+    if (!window.confirm(`Permanently delete ${selectedModel}?`)) return;
 
     try {
-      const res = await fetch(`http://localhost:8000/models/${selectedModel}`, {
-        method: 'DELETE',
-      });
+      const res = await fetch(`http://localhost:8000/models/${selectedModel}`, { method: 'DELETE' });
       const data = await res.json();
-      if (res.ok) {
-        alert(data.message);
-        fetchModels(); // Refresh the list
-      } else {
-        alert('Failed to delete model: ' + data.detail);
-      }
-    } catch (err) {
-      console.error(err);
-      alert('Error connecting to the server to delete model.');
-    }
+      if (res.ok) { fetchModels(); } 
+      else { alert('Failed to delete: ' + data.detail); }
+    } catch (err) { console.error(err); }
   };
 
   const handleImageChange = (e) => {
@@ -69,83 +56,94 @@ function Inference() {
   const handleInference = async () => {
     if (!selectedImage || !selectedModel) return;
     setIsInferring(true);
-
     const formData = new FormData();
     formData.append('model_name', selectedModel);
     formData.append('file', selectedImage);
 
     try {
-      const response = await fetch('http://localhost:8000/predict', {
-        method: 'POST',
-        body: formData,
-      });
+      const response = await fetch('http://localhost:8000/predict', { method: 'POST', body: formData });
       const data = await response.json();
-      if (data.status === 'success') {
-        drawResults(data.predictions);
-      } else {
-        alert('Inference failed');
-      }
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setIsInferring(false);
-    }
+      if (data.status === 'success') { drawResults(data.predictions); } 
+      else { alert('Inference failed'); }
+    } catch (error) { console.error(error); } 
+    finally { setIsInferring(false); }
   };
 
   const drawResults = (predictions) => {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
     
+    ctx.font = 'bold 24px sans-serif'; 
+
     predictions.forEach((p) => {
       ctx.save();
       ctx.translate(p.x_center, p.y_center);
       ctx.rotate(p.angle);
-      ctx.strokeStyle = '#00ff00';
-      ctx.lineWidth = 4;
+      
+      ctx.strokeStyle = '#10b981'; 
+      ctx.lineWidth = 4; 
       ctx.strokeRect(-p.width / 2, -p.height / 2, p.width, p.height);
-      ctx.fillStyle = '#00ff00';
-      ctx.font = 'bold 24px sans-serif';
-      ctx.fillText(`${p.class_name} ${(p.confidence * 100).toFixed(1)}%`, -p.width / 2, -p.height / 2 - 10);
+
+      const textLabel = `${p.class_name} ${(p.confidence * 100).toFixed(1)}%`;
+      const textMetrics = ctx.measureText(textLabel);
+      const textWidth = textMetrics.width;
+      const textHeight = 24; 
+
+      ctx.fillStyle = '#10b981'; 
+      const rectX = -p.width / 2;
+      const rectY = -p.height / 2 - textHeight - 10; 
+      const rectW = textWidth + 10; 
+      const rectH = textHeight + 5; 
+
+      ctx.beginPath();
+      ctx.roundRect(rectX, rectY, rectW, rectH, [6]);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff'; 
+      ctx.fillText(textLabel, rectX + 5, rectY + textHeight); 
+      
       ctx.restore();
     });
   };
 
+  const inputStyle = { padding: '10px 12px', borderRadius: '6px', border: '1px solid #d1d5db', width: '100%', fontSize: '0.95rem' };
+
   return (
-    <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
-      <div style={{ backgroundColor: '#f0f8ff', padding: '30px', borderRadius: '8px', border: '1px solid #cce0ff', marginBottom: '20px' }}>
-        <h2 style={{ marginTop: 0, color: '#0056b3' }}>Live Alignment</h2>
+    <div style={{ display: 'grid', gridTemplateColumns: '350px 1fr', gap: '24px', alignItems: 'start' }}>
+      
+      <div style={{ backgroundColor: '#ffffff', padding: '24px', borderRadius: '8px', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <h2 style={{ marginTop: 0, fontSize: '1.25rem', marginBottom: '24px', borderBottom: '1px solid #e5e7eb', paddingBottom: '12px', color: '#000000' }}>Configuration</h2>
         
-        <div style={{ display: 'flex', gap: '15px', alignItems: 'flex-end', marginBottom: '15px' }}>
-          <div style={{ flex: 1 }}>
-            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '5px' }}>Select Model:</label>
-            <select value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)} style={{ padding: '10px', width: '100%', borderRadius: '4px', border: '1px solid #ccc' }}>
-              {models.length === 0 ? <option>No models available</option> : models.map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
-          </div>
-          {/* THE NEW DELETE BUTTON */}
-          <button 
-            onClick={handleDeleteModel} 
-            disabled={!selectedModel}
-            style={{ padding: '10px 15px', backgroundColor: '#dc3545', color: 'white', border: 'none', borderRadius: '5px', cursor: !selectedModel ? 'not-allowed' : 'pointer', fontWeight: 'bold' }}
-          >
-            Delete Model
-          </button>
-        </div>
-
         <div style={{ marginBottom: '20px' }}>
-          <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '5px' }}>Upload Lab Photo:</label>
-          <input type="file" accept="image/*" onChange={handleImageChange} />
+          <label style={{ display: 'block', fontWeight: '500', fontSize: '0.9rem', marginBottom: '8px', color: '#000000' }}>Active Model</label>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <select value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)} style={inputStyle}>
+              {models.length === 0 ? <option>No models found</option> : models.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+            <button onClick={handleDeleteModel} disabled={!selectedModel} style={{ padding: '0 12px', backgroundColor: '#ffffff', color: '#dc2626', border: '1px solid #fca5a5', borderRadius: '6px', cursor: 'pointer' }}>
+              Delete
+            </button>
+          </div>
         </div>
 
-        <button onClick={handleInference} disabled={!selectedImage || !selectedModel || isInferring} style={{ padding: '15px 20px', backgroundColor: (!selectedImage || !selectedModel || isInferring) ? '#ccc' : '#007bff', color: 'white', border: 'none', borderRadius: '5px', width: '100%', cursor: (!selectedImage || !selectedModel || isInferring) ? 'not-allowed' : 'pointer', fontWeight: 'bold', fontSize: '1.1rem' }}>
-          {isInferring ? 'Processing...' : 'Run Inference'}
+        <div style={{ marginBottom: '32px' }}>
+          <label style={{ display: 'block', fontWeight: '500', fontSize: '0.9rem', marginBottom: '8px', color: '#000000' }}>Target Image</label>
+          <input type="file" accept="image/*" onChange={handleImageChange} style={{ fontSize: '0.9rem', width: '100%' }} />
+        </div>
+
+        <button 
+          onClick={handleInference} 
+          disabled={!selectedImage || !selectedModel || isInferring} 
+          style={{ width: '100%', padding: '12px', backgroundColor: (!selectedImage || !selectedModel || isInferring) ? '#9ca3af' : '#0f62fe', color: 'white', border: 'none', borderRadius: '6px', fontWeight: '500', cursor: (!selectedImage || !selectedModel || isInferring) ? 'not-allowed' : 'pointer', transition: 'background-color 0.2s' }}
+        >
+          {isInferring ? 'Processing...' : 'Execute Inference'}
         </button>
       </div>
 
-      <div style={{ border: '2px dashed #ccc', borderRadius: '8px', backgroundColor: '#fafafa', overflow: 'hidden', display: 'flex', justifyContent: 'center' }}>
-        <canvas ref={canvasRef} style={{ maxWidth: '100%', maxHeight: '60vh', display: previewUrl ? 'block' : 'none' }} />
+      <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e5e7eb', overflow: 'hidden', minHeight: '600px', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundImage: 'radial-gradient(#e5e7eb 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
+        <canvas ref={canvasRef} style={{ maxWidth: '100%', maxHeight: '80vh', display: previewUrl ? 'block' : 'none', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }} />
         {!previewUrl && (
-          <div style={{ padding: '100px', color: '#888' }}>Upload an image to see the alignment preview</div>
+          <div style={{ color: '#000000', fontSize: '0.95rem' }}>No image loaded in visualizer.</div>
         )}
       </div>
     </div>
