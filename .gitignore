@@ -1,0 +1,19 @@
+# Python Environment & Caches
+backend/.venv/
+__pycache__/
+*.pyc
+
+# React Dependencies & Build
+frontend/node_modules/
+frontend/dist/
+.env
+
+# Heavy ML Artifacts & Data
+backend/models/*.pt
+backend/models/*.onnx
+backend/datasets/
+backend/exports/
+backend/runs/
+
+# Mac OS System Files
+.DS_Store
